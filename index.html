@@ -563,6 +563,7 @@
         status: 'Intégré',
         isLocal: true,
         restricted: false,
+        newTabOnly: true,
         isDefault: true
       },
       {
@@ -765,17 +766,72 @@
       return [...DEFAULT_APPS, ...state.customApps];
     }
 
+    // Extrait le code HTML complet et autonome d'une application intégrée
+    function getEmbeddedAppHtml(embeddedId) {
+      if (!embeddedId) return null;
+      const tpl = document.getElementById(embeddedId);
+      if (!tpl) return null;
+      return tpl.textContent.replace(/<\\\/script>/gi, '</' + 'script>').trim();
+    }
+
     // Génère et met en cache une URL Blob autonome pour une application HTML intégrée
     function getEmbeddedAppBlobUrl(embeddedId) {
       if (!embeddedId) return null;
       if (state.embeddedUrls[embeddedId]) return state.embeddedUrls[embeddedId];
-      const tpl = document.getElementById(embeddedId);
-      if (!tpl) return null;
-      const html = tpl.textContent.replace(/<\\\/script>/gi, '</' + 'script>');
+      const html = getEmbeddedAppHtml(embeddedId);
+      if (!html) return null;
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       state.embeddedUrls[embeddedId] = url;
       return url;
+    }
+
+    // Télécharge le fichier HTML complet d'une application pour l'exécuter en local
+    async function downloadAppHtml(app) {
+      if (!app) return;
+      const slug = (app.name || app.id || 'application')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'application';
+      const filename = `${slug}.html`;
+
+      const triggerDownload = (htmlContent) => {
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`"${app.name}" téléchargé (${filename}).`, 'success');
+      };
+
+      if (app.embeddedId) {
+        const html = getEmbeddedAppHtml(app.embeddedId);
+        if (!html) {
+          showToast(`Impossible de trouver le code HTML de "${app.name}".`, 'error');
+          return;
+        }
+        triggerDownload(html);
+        return;
+      }
+
+      if (app.url && /^https?:\/\//i.test(app.url)) {
+        try {
+          showToast(`Téléchargement de "${app.name}" en cours...`, 'info');
+          const res = await fetch(app.url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const html = await res.text();
+          triggerDownload(html);
+        } catch (err) {
+          console.warn('Téléchargement direct bloqué (CORS/réseau):', err);
+          showToast(`"${app.name}" est hébergé en ligne : ouverture dans un nouvel onglet (Ctrl+S pour enregistrer).`, 'info');
+          window.open(app.url, '_blank', 'noopener');
+        }
+      }
     }
 
     function escapeHtml(str) {
@@ -926,8 +982,8 @@
               rel="noopener noreferrer"
               class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:via-orange-400 hover:to-rose-400 text-slate-950 shadow-md shadow-amber-500/15 transition"
             >
-              <i class="fa-solid fa-play text-[11px]"></i>
-              <span>Lancer</span>
+              <span>Ouvrir dans un nouvel onglet</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </a>
             <p class="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-shield-halved text-amber-400/80 text-[10px]"></i>
@@ -935,14 +991,23 @@
             </p>
           </div>
         ` : `
-          <div class="pt-4 border-t border-slate-700/60 flex items-center">
+          <div class="pt-4 border-t border-slate-700/60 flex items-center gap-2">
             <button
               type="button"
               data-preview-id="${escapeHtml(app.id)}"
-              class="btn-preview-app w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-md shadow-sky-500/15 transition cursor-pointer"
+              class="btn-preview-app flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-md shadow-sky-500/15 transition cursor-pointer"
             >
               <i class="fa-solid fa-play text-[11px]"></i>
               <span>Lancer</span>
+            </button>
+            <button
+              type="button"
+              data-download-id="${escapeHtml(app.id)}"
+              class="btn-download-app inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-sky-300 border border-slate-700/90 hover:border-sky-500/50 transition cursor-pointer shrink-0"
+              title="Télécharger le fichier HTML complet pour exécution locale"
+            >
+              <i class="fa-solid fa-download text-[11px]"></i>
+              <span>Télécharger</span>
             </button>
           </div>
         `;
@@ -988,6 +1053,13 @@
         btn.addEventListener('click', () => {
           const app = getAllApps().find(a => a.id === btn.dataset.previewId);
           if (app) openPreviewModal(app);
+        });
+      });
+
+      els.appsGrid.querySelectorAll('.btn-download-app').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const app = getAllApps().find(a => a.id === btn.dataset.downloadId);
+          if (app) downloadAppHtml(app);
         });
       });
 
@@ -2156,51 +2228,6 @@
         showToast('Impossible de lire ce fichier PDF.', 'error');
       }
     }
-        p1.drawText("Agent d'entretien / Employée polyvalente", { x: 42, y: 764, size: 12.5, font: fontBold, color: darkTeal });
-        p1.drawText('Adresse : Talange (57525)  |  Tél. : 06 12 34 56 78  |  E-mail : lydie.paul@exemple.fr', { x: 42, y: 745, size: 9.5, font, color: slate });
-        p1.drawText('Mobilité : Déplacements à pied ou transports en commun (secteur Talange, Hagondange)', { x: 42, y: 730, size: 9.5, font, color: slate });
-
-        p1.drawRectangle({ x: 42, y: 714, width: 511, height: 2.5, color: darkTeal });
-        p1.drawRectangle({ x: 42, y: 650, width: 3, height: 50, color: darkTeal });
-        p1.drawText("Sérieuse, ponctuelle et investie, j'ai le sens de l'organisation, rigueur et esprit d'équipe dans mon travail quotidien.", { x: 54, y: 688, size: 9.5, font, color: slate });
-        p1.drawText("Habituée aux environnements dynamiques et aux exigences du terrain, je m'adapte rapidement aux consignes et", { x: 54, y: 673, size: 9.5, font, color: slate });
-        p1.drawText("aux différents types de lieux (locaux professionnels, établissements, particuliers).", { x: 54, y: 658, size: 9.5, font, color: slate });
-
-        p1.drawText('EXPÉRIENCES PROFESSIONNELLES', { x: 42, y: 620, size: 11.5, font: fontBold, color: darkTeal });
-        p1.drawLine({ start: { x: 42, y: 613 }, end: { x: 553, y: 613 }, thickness: 1, color: lightGray });
-
-        p1.drawText("Agent d'entretien polyvalent — AIDE (Hagondange)", { x: 42, y: 593, size: 10.5, font: fontBold, color: PDFLib.rgb(0.1, 0.16, 0.24) });
-        p1.drawText('Septembre 2024 – Décembre 2025', { x: 392, y: 593, size: 9.5, font: fontBold, color: darkTeal });
-        p1.drawText('• Entretien de locaux professionnels et sportifs : Nettoyage complet, désinfection et maintien de la propreté.', { x: 48, y: 575, size: 9.5, font, color: slate });
-        p1.drawText('• Prestations chez les particuliers : Entretien courant, remise en état approfondie et suivi régulier.', { x: 48, y: 559, size: 9.5, font, color: slate });
-        p1.drawText('• Rigueur sanitaire et sécurité : Application stricte des protocoles et dosage maîtrisé des produits.', { x: 48, y: 543, size: 9.5, font, color: slate });
-
-        p1.drawText('Employée polyvalente en hôtellerie — Grand Hôtel de Metz', { x: 42, y: 515, size: 10.5, font: fontBold, color: PDFLib.rgb(0.1, 0.16, 0.24) });
-        p1.drawText('Mars 2021 – Mai 2024', { x: 446, y: 515, size: 9.5, font: fontBold, color: darkTeal });
-        p1.drawText('• Service et satisfaction client : Accueil courtois, écoute active et attention constante portée aux clients.', { x: 48, y: 497, size: 9.5, font, color: slate });
-        p1.drawText('• Qualité et tenue des espaces : Participation active au maintien de la propreté et de la présentation.', { x: 48, y: 481, size: 9.5, font, color: slate });
-
-        p1.drawText('COMPÉTENCES', { x: 42, y: 442, size: 11.5, font: fontBold, color: darkTeal });
-        p1.drawLine({ start: { x: 42, y: 435 }, end: { x: 553, y: 435 }, thickness: 1, color: lightGray });
-
-        p1.drawRectangle({ x: 42, y: 396, width: 511, height: 24, color: tableHeaderBg, borderColor: lightGray, borderWidth: 1 });
-        p1.drawText('Domaine', { x: 52, y: 404, size: 10, font: fontBold, color: PDFLib.rgb(0.1, 0.16, 0.24) });
-        p1.drawText('Savoir-faire et qualités', { x: 205, y: 404, size: 10, font: fontBold, color: PDFLib.rgb(0.1, 0.16, 0.24) });
-
-        p1.drawRectangle({ x: 42, y: 342, width: 511, height: 54, borderColor: lightGray, borderWidth: 1 });
-        p1.drawLine({ start: { x: 195, y: 342 }, end: { x: 195, y: 420 }, thickness: 1, color: lightGray });
-        p1.drawText('Entretien & propreté', { x: 52, y: 374, size: 9.5, font: fontBold, color: slate });
-        p1.drawText('Nettoyage de sols, surfaces, sanitaires et espaces communs ; dosage des produits.', { x: 205, y: 374, size: 9.5, font, color: slate });
-        p1.drawText('Organisation', { x: 52, y: 354, size: 9.5, font: fontBold, color: slate });
-        p1.drawText('Autonomie, gestion des priorités, respect des délais et travail en équipe.', { x: 205, y: 354, size: 9.5, font, color: slate });
-
-        const bytes = await doc.save();
-        await loadPdfFromBytes(bytes, 'cv-demo-barres-cadres.pdf');
-      } catch (e) {
-        console.error(e);
-        showToast('Erreur lors de la création du PDF démo.', 'error');
-      }
-    });
 
     function multiplyMatrix(m1, m2) {
       return [
@@ -3000,15 +3027,24 @@
         const boxW = Math.abs(vxOrigEnd - vxOrig);
         const boxH = Math.abs(vyOrigBase - vyOrigTop);
 
-        if (!b.isNew && (b.modified || b.deleted) && (Math.abs(b.pdfX - b.origPdfX) > 1 || Math.abs(b.pdfY - b.origPdfY) > 1)) {
+        const isActive = state.activeTextBlockId === b.id;
+
+        if (!b.isNew && (b.modified || b.deleted || isActive)) {
+          const origStr = b.origText || b.text || '';
+          const hasDesc = /[gjpqy,;()\[\]]/.test(origStr);
+          const capH = b.origFontSize * 0.76 * state.scale;
+          const descH = (hasDesc ? b.origFontSize * 0.22 : b.origFontSize * 0.03) * state.scale;
           const mask = document.createElement('div');
+          mask.className = 'pdf-orig-mask';
+          mask.dataset.maskFor = b.id;
           mask.style.position = 'absolute';
-          mask.style.left = `${Math.min(vxOrig, vxOrigEnd) - 2}px`;
-          mask.style.top = `${Math.min(vyOrigTop, vyOrigBase) - 2}px`;
-          mask.style.width = `${boxW + 4}px`;
-          mask.style.height = `${boxH + 4}px`;
-          mask.style.backgroundColor = b.bgColor;
+          mask.style.left = `${Math.min(vxOrig, vxOrigEnd)}px`;
+          mask.style.top = `${vyOrigBase - capH}px`;
+          mask.style.width = `${Math.max(2, boxW)}px`;
+          mask.style.height = `${Math.max(2, capH + descH)}px`;
+          mask.style.backgroundColor = b.bgColor || '#ffffff';
           mask.style.pointerEvents = 'none';
+          mask.style.zIndex = '1';
           els.textLayer.appendChild(mask);
         }
 
@@ -3021,8 +3057,7 @@
         el.style.fontWeight = b.bold ? '700' : '400';
         el.style.fontStyle = b.italic ? 'italic' : 'normal';
         el.style.padding = '0 2px';
-
-        const isActive = state.activeTextBlockId === b.id;
+        el.style.zIndex = isActive ? '35' : '10';
         if (isActive) el.classList.add('is-active');
         if (b.deleted) el.classList.add('is-deleted');
 
@@ -3036,7 +3071,7 @@
           contentEl.style.color = 'transparent';
           contentEl.textContent = '';
         } else if (b.modified || b.isNew || isActive) {
-          el.style.backgroundColor = b.isNew ? 'transparent' : b.bgColor;
+          el.style.backgroundColor = 'transparent';
           contentEl.style.color = b.color;
           contentEl.textContent = b.text;
         } else {
@@ -3056,7 +3091,7 @@
           b.modified = true;
           b.deleted = false;
           el.classList.remove('is-deleted');
-          el.style.backgroundColor = b.isNew ? 'transparent' : b.bgColor;
+          el.style.backgroundColor = 'transparent';
           contentEl.style.color = b.color;
           updateUndoButton();
         });
@@ -3124,7 +3159,7 @@
         const newContentEl = els.textLayer.querySelector(`.pdf-text-block[data-id="${blockId}"] .pdf-text-content`);
         if (newContentEl && !b.deleted) newContentEl.focus();
       } else if (domEl && !b.deleted) {
-        domEl.style.backgroundColor = b.isNew ? 'transparent' : b.bgColor;
+        domEl.style.backgroundColor = 'transparent';
         const contentEl = domEl.querySelector('.pdf-text-content');
         if (contentEl) contentEl.style.color = b.color;
       }
@@ -3517,7 +3552,7 @@
     }
 
     function updateToolbarsVisibility() {
-      const showText = state.tool === 'add-text' || (state.tool === 'edit' && state.activeTextBlockId !== null);
+      const showText = state.tool === 'add-text' || (state.tool === 'edit' && state.activeShapeId === null);
       const showShape = state.tool === 'edit' && state.activeShapeId !== null;
       const showDraw = ['whiteout', 'pen', 'highlight'].includes(state.tool);
       const showSel = state.tool === 'select-ann' && state.selectedAnnId !== null;
@@ -3835,14 +3870,16 @@
 
           for (const b of pageObj.textBlocks) {
             if (!b.isNew && (b.modified || b.deleted)) {
-              const pad = 1.5;
-              const descender = b.origFontSize * 0.25;
+              const origStr = b.origText || b.text || '';
+              const hasDesc = /[gjpqy,;()\[\]]/.test(origStr);
+              const capH = b.origFontSize * 0.76;
+              const desc = hasDesc ? b.origFontSize * 0.22 : b.origFontSize * 0.03;
               pdfPage.drawRectangle({
-                x: b.origPdfX - pad,
-                y: b.origPdfY - descender - pad,
-                width: b.origPdfW + pad * 2,
-                height: b.origPdfH + descender + pad * 2,
-                color: hexToRgbPdf(b.bgColor)
+                x: b.origPdfX,
+                y: b.origPdfY - desc,
+                width: b.origPdfW,
+                height: capH + desc,
+                color: hexToRgbPdf(b.bgColor || '#ffffff')
               });
             }
           }
