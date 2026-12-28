@@ -102,7 +102,7 @@
       <div class="order-2 md:order-3 flex items-center gap-2.5 sm:gap-3">
         <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1e293b] border border-slate-700/80 text-xs font-medium text-slate-300">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="active-apps-count">18 applications actives</span>
+          <span id="active-apps-count">19 applications actives</span>
         </div>
 
         <button
@@ -174,7 +174,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-shield-halved text-sky-400"></i>
-        <span>Portail personnel centralisé — 10 applications intégrées 100 % localement dans ce fichier (PDF Studio, LaserSVG Studio IA, Plex Hub, Flyer Maison Bella, Studio Mamie, Chez des Amis, Atelier Visages, Intégrateur WebP, L'Arc en Ciel des Saveurs, Convertisseur Images → PDF).</span>
+        <span>Portail personnel centralisé — 11 applications intégrées 100 % localement dans ce fichier (PDF Studio, LaserSVG Studio IA, Plex Hub, Flyer Maison Bella, Studio Mamie, Chez des Amis, Atelier Visages, Intégrateur WebP, L'Arc en Ciel des Saveurs, Convertisseur Images → PDF, S.I.G.A.).</span>
       </div>
       <div class="flex items-center gap-3">
         <button id="btn-export-json-footer" class="inline-flex items-center gap-1.5 text-slate-300 hover:text-sky-400 transition font-medium">
@@ -687,6 +687,21 @@
         isLocal: false,
         restricted: false,
         newTabOnly: true,
+        isDefault: true
+      },
+      {
+        id: 'app-siga',
+        name: 'S.I.G.A. — Portail Données',
+        description: "Portail Intercommunal de Données Numérisées (simulation) : accès agent, consultation de dossiers (Mairie, Scolaire, Urbanisme, Archives), filtres et fiches détaillées.",
+        category: 'Outils',
+        url: '#siga-portail',
+        embeddedId: 'siga-portail-html',
+        icon: 'fa-solid fa-building-columns',
+        gradient: 'from-sky-400 via-blue-500 to-purple-600',
+        tags: ['SIGA', 'Archives', 'Mairie', 'Simulation', 'Intégré'],
+        status: 'Intégré',
+        isLocal: true,
+        restricted: false,
         isDefault: true
       }
     ];
@@ -16766,6 +16781,414 @@ ${engGroup}${cutGroup}</svg>`;
 </body>
 </html>
 
+  </script>
+
+  <!-- ==================== CODE SOURCE INTÉGRÉ : S.I.G.A. ==================== -->
+  <script type="text/plain" id="siga-portail-html">
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S.I.G.A. — Portail Intercommunal de Données Numérisées</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --blue-hover: #1e40af;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --warning: #b45309;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* BANDEAU INSTITUTIONNEL */
+    .top-banner {
+      background: var(--navy);
+      color: #e2e8f0;
+      font-size: 12px;
+      padding: 6px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--blue);
+    }
+    .status-dot { display: inline-block; width: 8px; height: 8px; background: #22c55e; border-radius: 50%; margin-right: 6px; }
+
+    /* ECRAN DE CONNEXION */
+    #login-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 34px);
+      padding: 20px;
+    }
+    .login-card {
+      background: var(--surface);
+      width: 100%;
+      max-width: 440px;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      padding: 32px;
+    }
+    .crest {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .crest-icon {
+      width: 44px; height: 44px;
+      background: var(--navy);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; letter-spacing: 1px;
+    }
+    .crest h1 { font-size: 16px; color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px; }
+    .crest p { font-size: 12px; color: var(--muted); }
+
+    .alert-box {
+      background: #fef2f2;
+      border-left: 3px solid var(--danger);
+      color: #7f1d1d;
+      font-size: 12px;
+      padding: 10px 12px;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--navy); }
+    .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      outline: none;
+    }
+    .form-group input:focus { border-color: var(--blue); }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .login-error { color: var(--danger); font-size: 12px; margin-top: 10px; display: none; }
+    .demo-hint { margin-top: 16px; font-size: 11px; color: var(--muted); text-align: center; }
+
+    /* INTERFACE PRINCIPALE */
+    #app-screen { display: none; min-height: calc(100vh - 34px); }
+    .layout { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 34px); }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .nav-section { padding: 0 16px; margin-bottom: 20px; }
+    .nav-title { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 8px; letter-spacing: 0.5px; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .nav-btn:hover { background: var(--bg); }
+    .nav-btn.active { background: #dbeafe; color: var(--blue-hover); font-weight: 600; }
+    .badge-count { font-size: 11px; background: #e2e8f0; padding: 2px 6px; border-radius: 10px; }
+
+    .user-box {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .btn-logout {
+      margin-top: 10px;
+      width: 100%;
+      padding: 7px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-logout:hover { background: #fee2e2; border-color: #fca5a5; color: var(--danger); }
+
+    /* CONTENU */
+    .main { padding: 28px; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .header-bar h2 { font-size: 20px; color: var(--navy); }
+    .search-input { padding: 9px 14px; width: 320px; border: 1px solid var(--border); font-size: 14px; background: #fff; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); padding: 16px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 24px; font-weight: 700; color: var(--navy); margin-top: 4px; }
+
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 11px; }
+    tr:hover { background: #f8fafc; }
+
+    .tag { padding: 3px 8px; font-size: 11px; font-weight: 600; border-radius: 3px; }
+    .tag-ok { background: #dcfce7; color: var(--success); }
+    .tag-conf { background: #fee2e2; color: var(--danger); }
+    .tag-wait { background: #fef3c7; color: var(--warning); }
+
+    .btn-view {
+      padding: 5px 10px;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* MODALE */
+    .modal-bg {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: #fff;
+      width: 100%; max-width: 560px;
+      border-top: 4px solid var(--blue);
+      padding: 24px;
+    }
+    .modal h3 { margin-bottom: 12px; color: var(--navy); }
+    .meta-list { font-size: 13px; line-height: 1.8; margin-bottom: 16px; background: #f8fafc; padding: 12px; border: 1px solid var(--border); }
+    .btn-close { padding: 8px 16px; background: var(--navy); color: #fff; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="top-banner">
+    <div><span class="status-dot"></span>S.I.G.A. — Communauté de Communes du Val-Clair (Simulation)</div>
+    <div id="clock"></div>
+  </div>
+
+  <!-- ECRAN D'ACCES RESTREINT -->
+  <section id="login-screen">
+    <div class="login-card">
+      <div class="crest">
+        <div class="crest-icon">SIGA</div>
+        <div>
+          <h1>Portail de Données Numérisées</h1>
+          <p>Mairies • Centres Scolaires • Archives Intercommunales</p>
+        </div>
+      </div>
+
+      <div class="alert-box">
+        <strong>ACCÈS RESTREINT :</strong> Plateforme réservée aux agents administratifs habilités. Toute consultation est tracée dans le journal d'audit.
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="agent-id">Matricule Agent</label>
+          <input type="text" id="agent-id" value="AGT-5704" required>
+        </div>
+        <div class="form-group">
+          <label for="agent-pass">Clé d'accès</label>
+          <input type="password" id="agent-pass" value="DEMO2026" required>
+        </div>
+        <button type="submit" class="btn-primary">S'authentifier</button>
+        <div id="login-error" class="login-error">Identifiants non reconnus. Vérifiez votre matricule.</div>
+      </form>
+
+      <div class="demo-hint">Environnement de démonstration local — Accès : AGT-5704 / DEMO2026</div>
+    </div>
+  </section>
+
+  <!-- TABLEAU DE BORD -->
+  <section id="app-screen">
+    <div class="layout">
+      <aside class="sidebar">
+        <div>
+          <div class="nav-section">
+            <div class="nav-title">Services Numérisés</div>
+            <button class="nav-btn active" data-cat="all">Tous les dossiers <span class="badge-count" id="c-all">0</span></button>
+            <button class="nav-btn" data-cat="Mairie">Mairie & État Civil <span class="badge-count" id="c-mairie">0</span></button>
+            <button class="nav-btn" data-cat="Scolaire">Centre Scolaire <span class="badge-count" id="c-scolaire">0</span></button>
+            <button class="nav-btn" data-cat="Urbanisme">Urbanisme & Cadastre <span class="badge-count" id="c-urbanisme">0</span></button>
+            <button class="nav-btn" data-cat="Archives">Archives Municipales <span class="badge-count" id="c-archives">0</span></button>
+          </div>
+        </div>
+
+        <div class="user-box">
+          <div><strong>Agent :</strong> <span id="display-agent">AGT-5704</span></div>
+          <div><strong>Habilitation :</strong> Niveau 3 (Lecture)</div>
+          <button class="btn-logout" id="logout-btn">Fermer la session</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="header-bar">
+          <h2 id="section-title">Base centrale — Tous les dossiers</h2>
+          <input type="text" id="search" class="search-input" placeholder="Rechercher par référence, titre, service...">
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Documents indexés</div><div class="stat-value">14 820</div></div>
+          <div class="stat-card"><div class="stat-label">Établissements reliés</div><div class="stat-value">12</div></div>
+          <div class="stat-card"><div class="stat-label">Numérisés ce mois</div><div class="stat-value">342</div></div>
+          <div class="stat-card"><div class="stat-label">Intégrité SHA-256</div><div class="stat-value" style="color:var(--success)">100 %</div></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Référence</th>
+                <th>Intitulé du dossier</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Statut</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="doc-table"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- MODALE D'APERCU -->
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h3 id="m-title"></h3>
+      <div class="meta-list" id="m-meta"></div>
+      <button class="btn-close" id="close-modal">Fermer la fiche</button>
+    </div>
+  </div>
+
+  <script>
+    const DOCS = [
+      { ref: "MAI-2026-0114", title: "Registre des délibérations — Conseil Municipal Q4", cat: "Mairie", date: "18/12/2026", status: "Numérisé", tag: "tag-ok", pages: 42, hash: "8f4e...91a2", origin: "Mairie de Val-Clair" },
+      { ref: "SCO-2026-0892", title: "Effectifs & inscriptions — Groupe Scolaire Jean-Jaurès", cat: "Scolaire", date: "14/12/2026", status: "Confidentiel", tag: "tag-conf", pages: 18, hash: "3c1b...44d0", origin: "Direction Scolaire" },
+      { ref: "URB-2026-0305", title: "Plan cadastral révisé — Zone Nord Parcelle B14", cat: "Urbanisme", date: "09/12/2026", status: "Numérisé", tag: "tag-ok", pages: 7, hash: "a90d...77f1", origin: "Service Urbanisme" },
+      { ref: "SCO-2026-0910", title: "Rapport commission sécurité & cantine — École Les Tilleuls", cat: "Scolaire", date: "05/12/2026", status: "En indexation", tag: "tag-wait", pages: 24, hash: "e21a...08c4", origin: "Centre Scolaire" },
+      { ref: "MAI-2026-0098", title: "Table décennale État Civil (Lot numérisé 2015-2025)", cat: "Mairie", date: "01/12/2026", status: "Confidentiel", tag: "tag-conf", pages: 310, hash: "5d7c...19e8", origin: "Bureau État Civil" },
+      { ref: "ARC-1998-0041", title: "Plans de voirie historiques & réseaux d'eau", cat: "Archives", date: "22/11/2026", status: "Numérisé", tag: "tag-ok", pages: 65, hash: "9b3f...62b7", origin: "Archives Intercommunales" }
+    ];
+
+    let currentCat = "all";
+
+    function updateClock() {
+      document.getElementById("clock").textContent = new Date().toLocaleString("fr-FR");
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("agent-id").value.trim();
+      const pass = document.getElementById("agent-pass").value.trim();
+      if (id === "AGT-5704" && pass === "DEMO2026") {
+        document.getElementById("display-agent").textContent = id;
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("app-screen").style.display = "block";
+        renderCounts();
+        renderTable();
+      } else {
+        document.getElementById("login-error").style.display = "block";
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      document.getElementById("app-screen").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+    });
+
+    function renderCounts() {
+      document.getElementById("c-all").textContent = DOCS.length;
+      document.getElementById("c-mairie").textContent = DOCS.filter(d => d.cat === "Mairie").length;
+      document.getElementById("c-scolaire").textContent = DOCS.filter(d => d.cat === "Scolaire").length;
+      document.getElementById("c-urbanisme").textContent = DOCS.filter(d => d.cat === "Urbanisme").length;
+      document.getElementById("c-archives").textContent = DOCS.filter(d => d.cat === "Archives").length;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("search").value.toLowerCase();
+      const tbody = document.getElementById("doc-table");
+      const filtered = DOCS.filter(d =>
+        (currentCat === "all" || d.cat === currentCat) &&
+        (d.title.toLowerCase().includes(q) || d.ref.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q))
+      );
+
+      tbody.innerHTML = filtered.map(d => `
+        <tr>
+          <td><strong>${d.ref}</strong></td>
+          <td>${d.title}</td>
+          <td>${d.cat}</td>
+          <td>${d.date}</td>
+          <td><span class="tag ${d.tag}">${d.status}</span></td>
+          <td><button class="btn-view" onclick="openDoc('${d.ref}')">Consulter</button></td>
+        </tr>
+      `).join("");
+    }
+
+    window.openDoc = function(ref) {
+      const d = DOCS.find(x => x.ref === ref);
+      document.getElementById("m-title").textContent = `${d.ref} — ${d.title}`;
+      document.getElementById("m-meta").innerHTML = `
+        <strong>Service émetteur :</strong> ${d.origin}<br>
+        <strong>Catégorie :</strong> ${d.cat}<br>
+        <strong>Date de numérisation :</strong> ${d.date}<br>
+        <strong>Volume :</strong> ${d.pages} pages (PDF/A-2b)<br>
+        <strong>Empreinte d'intégrité :</strong> <code>${d.hash}</code>
+      `;
+      document.getElementById("modal-bg").style.display = "flex";
+    };
+
+    document.getElementById("close-modal").addEventListener("click", () => {
+      document.getElementById("modal-bg").style.display = "none";
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCat = btn.dataset.cat;
+        document.getElementById("section-title").textContent =
+          currentCat === "all" ? "Base centrale — Tous les dossiers" : `Service — ${currentCat}`;
+        renderTable();
+      });
+    });
+
+    document.getElementById("search").addEventListener("input", renderTable);
+  <\/script>
+</body>
+</html>
   </script>
 </body>
 </html>
