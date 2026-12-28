@@ -102,7 +102,7 @@
       <div class="order-2 md:order-3 flex items-center gap-2.5 sm:gap-3">
         <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1e293b] border border-slate-700/80 text-xs font-medium text-slate-300">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="active-apps-count">16 applications actives</span>
+          <span id="active-apps-count">18 applications actives</span>
         </div>
 
         <button
@@ -653,6 +653,36 @@
         icon: 'fa-solid fa-user-check',
         gradient: 'from-sky-400 via-blue-500 to-purple-600',
         tags: ['Scan', 'Profil', 'En ligne'],
+        status: 'En ligne',
+        isLocal: false,
+        restricted: false,
+        newTabOnly: true,
+        isDefault: true
+      },
+      {
+        id: 'app-tokscope',
+        name: 'TokScope',
+        description: "Outil d'analyse et d'exploration en ligne, accessible directement dans un nouvel onglet.",
+        category: 'Outils',
+        url: 'https://leeloovf.github.io/tokscope/',
+        icon: 'fa-solid fa-magnifying-glass-chart',
+        gradient: 'from-fuchsia-500 via-purple-500 to-indigo-600',
+        tags: ['TokScope', 'Analyse', 'En ligne'],
+        status: 'En ligne',
+        isLocal: false,
+        restricted: false,
+        newTabOnly: true,
+        isDefault: true
+      },
+      {
+        id: 'app-verifdate',
+        name: 'VerifDate',
+        description: "Outil de vérification et de suivi des dates en ligne, accessible directement dans un nouvel onglet.",
+        category: 'Outils',
+        url: 'https://leeloovf.github.io/verifdate/',
+        icon: 'fa-solid fa-calendar-check',
+        gradient: 'from-emerald-400 via-teal-500 to-cyan-600',
+        tags: ['Dates', 'Vérification', 'En ligne'],
         status: 'En ligne',
         isLocal: false,
         restricted: false,
