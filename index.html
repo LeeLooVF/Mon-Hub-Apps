@@ -102,7 +102,7 @@
       <div class="order-2 md:order-3 flex items-center gap-2.5 sm:gap-3">
         <div class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1e293b] border border-slate-700/80 text-xs font-medium text-slate-300">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="active-apps-count">15 applications actives</span>
+          <span id="active-apps-count">16 applications actives</span>
         </div>
 
         <button
@@ -642,6 +642,21 @@
         status: 'Intégré',
         isLocal: true,
         restricted: false,
+        isDefault: true
+      },
+      {
+        id: 'app-scanprofil',
+        name: 'ScanProfil',
+        description: "Outil d'analyse et de scan de profil en ligne, accessible directement dans un nouvel onglet.",
+        category: 'Outils',
+        url: 'https://leeloovf.github.io/scanprofil/',
+        icon: 'fa-solid fa-user-check',
+        gradient: 'from-sky-400 via-blue-500 to-purple-600',
+        tags: ['Scan', 'Profil', 'En ligne'],
+        status: 'En ligne',
+        isLocal: false,
+        restricted: false,
+        newTabOnly: true,
         isDefault: true
       }
     ];
